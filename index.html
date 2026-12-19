@@ -1,241 +1,117 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI 旅遊行程規劃助手</title>
-  <style>
-    :root {
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --bg: #f8fafc;
-      --card: #ffffff;
-      --text: #1e293b;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --error: #dc2626;
-    }
-    * { box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      margin: 0;
-      padding: 24px 16px;
-      line-height: 1.6;
-    }
-    .container {
-      max-width: 900px;
-      margin: 0 auto;
-    }
-    h1 {
-      text-align: center;
-      font-size: 1.75rem;
-      margin: 0 0 8px;
-    }
-    .subtitle {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.95rem;
-      margin-bottom: 24px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 20px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-      margin-bottom: 20px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    label {
-      display: block;
-      font-size: 0.88rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-    input[type="text"], input[type="number"], textarea, select {
-      width: 100%;
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      font-size: 0.95rem;
-      background: #fff;
-    }
-    textarea { resize: vertical; min-height: 60px; }
-    .tags {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 6px;
-    }
-    .tags label {
-      font-weight: normal;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: #f1f5f9;
-      padding: 6px 12px;
-      border-radius: 20px;
-      cursor: pointer;
-      margin: 0;
-    }
-    button#go {
-      width: 100%;
-      background: var(--primary);
-      color: #fff;
-      border: none;
-      padding: 12px 16px;
-      font-size: 1rem;
-      font-weight: 600;
-      border-radius: 8px;
-      cursor: pointer;
-      margin-top: 14px;
-    }
-    button#go:hover { background: var(--primary-hover); }
-    button#go:disabled { opacity: 0.6; cursor: not-allowed; }
-    #msg {
-      margin-top: 12px;
-      font-size: 0.95rem;
-      font-weight: 500;
-      text-align: center;
-      min-height: 1.4em;
-    }
-    #msg.err { color: var(--error); }
-    .plans {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-      gap: 16px;
-    }
-    .plan {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-    }
-    .plan h2 {
-      font-size: 1.15rem;
-      margin: 0 0 6px;
-      color: var(--primary);
-    }
-    .plan .meta {
-      font-size: 0.88rem;
-      color: var(--muted);
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
-    .day { margin-bottom: 12px; }
-    .day-title {
-      font-weight: 700;
-      font-size: 0.92rem;
-      margin-bottom: 6px;
-      color: #334155;
-    }
-    .item {
-      display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      font-size: 0.9rem;
-      padding: 4px 0;
-      gap: 8px;
-    }
-    .badge {
-      font-size: 0.75rem;
-      background: #e0e7ff;
-      color: #3730a3;
-      padding: 2px 6px;
-      border-radius: 4px;
-      margin-right: 4px;
-      white-space: nowrap;
-    }
-    .cost {
-      color: var(--muted);
-      font-size: 0.85rem;
-      white-space: nowrap;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <h1>AI 旅遊行程規劃助手</h1>
-    <p class="subtitle">輸入目的地與天數，自動幫你產生「經濟省錢、均衡推薦、豪華享受」三種行程方案</p>
-
-    <div class="card">
-      <div class="grid">
-        <div>
-          <label for="place">目的地</label>
-          <input id="place" type="text" placeholder="例如：京都、東京、台南" value="京都" />
-        </div>
-        <div>
-          <label for="days">旅遊天數</label>
-          <input id="days" type="number" min="1" max="10" value="3" />
-        </div>
-        <div>
-          <label for="people">人數</label>
-          <input id="people" type="number" min="1" max="20" value="2" />
-        </div>
-      </div>
-
-      <div style="margin-bottom: 14px;">
-        <label>偏好類別</label>
-        <div class="tags">
-          <label><input type="checkbox" value="美食" checked /> 美食</label>
-          <label><input type="checkbox" value="歷史" checked /> 歷史</label>
-          <label><input type="checkbox" value="購物" /> 購物</label>
-          <label><input type="checkbox" value="自然" checked /> 自然</label>
-          <label><input type="checkbox" value="夜景" /> 夜景</label>
-          <label><input type="checkbox" value="文化" /> 文化</label>
-        </div>
-      </div>
-
-      <div>
-        <label for="must">一定要去的地方（可選，用逗號或換行分隔）</label>
-        <textarea id="must" placeholder="例如：清水寺、錦市場"></textarea>
-      </div>
-
-      <button id="go">產生行程方案</button>
-      <div id="msg"></div>
-    </div>
-
-    <div id="out"></div>
-  </div>
-
-  <script>
-    const $ = id => document.getElementById(id);
-
-    const setMsg = (text, isErr = false) => {
-      const el = $('msg');
-      el.textContent = text;
-      el.className = isErr ? 'err' : '';
-    };
-
-    function parseList(raw) {
-      let text = String(raw || '').trim();
-      text = text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
-      const start = text.indexOf('[');
-      const end = text.lastIndexOf(']');
-      if (start !== -1 && end !== -1 && end > start) {
-        text = text.slice(start, end + 1);
-      }
-      const arr = JSON.parse(text);
-      if (!Array.isArray(arr) || !arr.length) throw new Error('AI 回傳的清單為空');
-      return arr.map(x => ({
-        name: String(x.name || '未命名景點'),
-        cat: String(x.cat || '景點'),
-        cost: Math.max(0, Math.round(Number(x.cost) || 0)),
-        area: String(x.area || '')
-      }));
-    }
-
-    function buildPlan(title, pool, days, people, sortFn) {
-      const sorted = [...pool].sort(sortFn);
-      const perDay = Math.max(2, Math.min(4, Math.floor(sorted.length / days)));
-      const used = sorted.slice(0, days * perDay);
-      const totalPerPerson = used.reduce((s
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI 旅行規劃助手</title>
+<style>
+:root{--bg:#eef3f5;--c:#fff;--t:#14262b;--m:#5d6f75;--a:#0e6b73;--h:#e8a317;--b:#d3dde0}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a1d;--c:#162327;--t:#e6eef0;--m:#93a6ab;--a:#4fb3bd;--h:#f0b83a;--b:#2a3c41}}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.65 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--t)}
+main{max-width:960px;margin:auto;padding:20px 16px 48px}
+h1{font-size:26px;margin:10px 0 2px}h3{margin:0 0 4px}h4{margin:12px 0 2px;color:var(--a)}
+.card{background:var(--c);border:1px solid var(--b);border-radius:8px;padding:16px;margin:14px 0}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+label{display:block;font-size:13px;color:var(--m)}
+input,select,textarea,button{font:inherit;width:100%;padding:8px;border:1px solid var(--b);border-radius:6px;background:var(--bg);color:var(--t)}
+:focus-visible{outline:2px solid var(--a);outline-offset:1px}
+.tags label{display:inline-flex;align-items:center;gap:4px;margin:4px 12px 4px 0;color:var(--t);font-size:15px}.tags input{width:auto}
+button{background:var(--a);color:var(--bg);border:0;font-weight:700;cursor:pointer;padding:12px;margin-top:8px}
+details summary{cursor:pointer;color:var(--a);font-weight:600}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.plans .card{margin:0}
+.rc{margin-top:12px;padding-top:8px;border-top:2px dashed var(--b)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:2px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.tot td{border-top:1px solid var(--b);padding-top:6px;font-weight:700}
+.warn{color:#d92d20;font-weight:600}.ok{color:var(--a);font-weight:600}.m,small{color:var(--m)}.must{color:var(--h);font-weight:700}
+</style></head><body><main>
+<h1>AI 旅行規劃助手</h1>
+<p class="m">輸入地點與想做的事，產生三種花費等級的方案並列出成本。</p>
+<div class="card">
+<div class="g">
+<div><label>目的地（任何地點）<input id="place" placeholder="例如：京都、台南、巴黎"></label></div>
+<div><label>天數<input id="days" type="number" min="1" max="10" value="3"></label></div>
+<div><label>人數<input id="people" type="number" min="1" max="20" value="2"></label></div>
+<div><label>交通方式<select id="mode"><option>大眾運輸</option><option>自駕</option><option>機車</option><option>步行</option></select></label></div>
+<div><label>步調<select id="pace"><option value="3">悠閒（每天約 3 個點）</option><option value="4" selected>正常（約 4 個點）</option><option value="5">緊湊（約 5 個點）</option></select></label></div>
+</div>
+<p class="tags"><label style="margin-top:12px">想包含的內容</label>
+<label><input type="checkbox" value="美食" checked>美食</label><label><input type="checkbox" value="歷史">歷史</label><label><input type="checkbox" value="購物">購物</label><label><input type="checkbox" value="放鬆">放鬆</label><label><input type="checkbox" value="美景" checked>美景</label><label><input type="checkbox" value="遊樂">遊樂</label></p>
+<label>一定要去的地方（每行或用逗號分隔，例如酒窖、無印良品）<textarea id="must" rows="2"></textarea></label>
+<details style="margin-top:10px"><summary>AI 設定（可選填自己的 key）</summary>
+<div class="g" style="margin-top:8px">
+<div><label>服務<select id="prov"><option value="gemini">Gemini</option><option value="claude">Claude</option><option value="openai" selected>Groq／OpenAI 相容服務</option></select></label></div>
+<div><label>API key（只留在這個網頁，不會儲存）<input id="key" type="password" autocomplete="off"></label></div>
+<div><label>模型<input id="model"></label></div>
+<div id="bw" hidden><label>API 網址<input id="base"></label></div>
+</div>
+<p class="m">程式已內建 key 時可直接查詢任意地點；若要改用自己的 key，請在此填入。</p></details>
+<button id="go">產生行程方案</button>
+<p id="msg" class="warn"></p>
+</div>
+<div id="out"></div>
+</main>
+<script>
+const CATS=['美食','歷史','購物','放鬆','美景','遊樂'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const RAW={
+台北:"故宮博物院|歷史|350|士林;士林夜市|美食|300|士林;台北101觀景台|美景|600|信義;信義商圈百貨|購物|500|信義;北投溫泉|放鬆|500|北投;龍山寺|歷史|0|萬華;兒童新樂園|遊樂|600|士林;永康街牛肉麵|美食|350|大安",
+台中:"彩虹眷村|美景|0|南屯;宮原眼科|美食|300|中區;逢甲夜市|美食|300|西屯;自然科學博物館|歷史|100|北區;麗寶樂園|遊樂|1200|后里;高美濕地|美景|0|清水;谷關溫泉|放鬆|500|和平;審計新村|購物|300|西區",
+花蓮:"太魯閣國家公園|美景|0|秀林;七星潭|放鬆|0|新城;東大門夜市|美食|300|花蓮市;松園別館|歷史|100|花蓮市;遠雄海洋公園|遊樂|1000|壽豐;瑞穗溫泉|放鬆|500|瑞穗;林田山林業文化園區|歷史|100|鳳林;遠百花蓮|購物|500|花蓮市"};
+const DB=Object.fromEntries(Object.entries(RAW).map(([k,v])=>[k,v.split(';').map(s=>{const[n,c,p,a]=s.split('|');return{name:n,cat:c,cost:+p,area:a}})]));
+//CORE_START
+const TRANS={'大眾運輸':150,'自駕':400,'機車':200,'步行':0};
+const TIERS=[
+{name:'經濟省錢版',max:600,food:400,hotel:700,key:(p,s)=>s/(p.cost+100)},
+{name:'均衡推薦版',max:1200,food:700,hotel:1500,key:(p,s)=>s/Math.sqrt(p.cost+300)},
+{name:'豪華享受版',max:1e9,food:1200,hotel:3000,key:(p,s)=>s}];
+function makePlan(t,pool,o){
+const n=o.people,nights=Math.max(o.days-1,0);
+const must=pool.filter(p=>p.must);
+const slots=Math.max(o.days*o.pace-must.length,0);
+const rest=pool.filter(p=>!p.must).map(p=>({p,k:t.key(p,o.likes.includes(p.cat)?3:1)})).sort((a,b)=>b.k-a.k);
+const pick=[...must];
+for(const{p}of rest){if(pick.length-must.length>=slots)break;if(p.cost<=t.max)pick.push(p)}
+pick.sort((a,b)=>(a.area||'').localeCompare(b.area||''));
+const per=Math.max(1,Math.ceil(pick.length/o.days));
+const days=Array.from({length:o.days},()=>[]);
+pick.forEach((p,i)=>days[Math.min(Math.floor(i/per),o.days-1)].push(p));
+const cost={'景點與體驗':pick.reduce((s,p)=>s+p.cost,0)*n,'每日餐飲':t.food*o.days*n,'市內交通':TRANS[o.mode]*o.days*n,'住宿':t.hotel*nights*n};
+const total=Object.values(cost).reduce((a,b)=>a+b,0);
+return{name:t.name,days,cost,total};}
+function parseList(t){const m=t.match(/\[[\s\S]*\]/);if(!m)throw new Error('AI 回傳的格式不正確，請再試一次');
+return JSON.parse(m[0]).filter(x=>x&&x.name).map(x=>({name:String(x.name),cat:CATS.includes(x.cat)?x.cat:'美景',cost:Math.max(0,+x.cost||0),area:String(x.area||'')}));}
+//CORE_END
+const API_KEY='';// 在這裡貼上 Groq API key（gsk_ 開頭）// 在這裡貼上 Groq API key（gsk_ 開頭）
+const PROXY=location.protocol.startsWith('http')&&!/github\.io$/.test(location.hostname);
+const DEF={gemini:['gemini-2.5-flash',''],claude:['claude-sonnet-4-6',''],openai:['openai/gpt-oss-120b','https://api.groq.com/openai/v1']};
+function setProv(){const d=DEF[$('prov').value];$('model').value=d[0];$('base').value=d[1];$('bw').hidden=$('prov').value!=='openai'}
+$('prov').onchange=setProv;setProv();
+async function askLLM(prompt){
+const k=$('key').value.trim()||API_KEY,m=$('model').value.trim(),v=$('prov').value;let r,d;
+const J={'Content-Type':'application/json'};
+if(v==='gemini'){r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(k)}`,{method:'POST',headers:J,body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);return d.candidates[0].content.parts[0].text}
+if(v==='claude'){r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{...J,'x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:m,max_tokens:4000,messages:[{role:'user',content:prompt}]})});d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);return d.content[0].text}
+r=await fetch($('base').value.trim().replace(/\/$/,'')+'/chat/completions',{method:'POST',headers:{...J,Authorization:'Bearer '+k},body:JSON.stringify({model:m,messages:[{role:'user',content:prompt}]})});d=await r.json();if(!r.ok)throw new Error(d.error?.message||r.status);return d.choices[0].message.content}
+const msg=t=>{$('msg').textContent=t};
+async function askProxy(place,musts){const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({place,musts})});let d={};try{d=await r.json()}catch(e){}if(!r.ok)throw new Error(d.error||('伺服器錯誤 '+r.status));return d.text}
+async function run(){
+const place=$('place').value.trim();if(!place)return msg('請先輸入目的地');
+const o={days:Math.min(10,Math.max(1,+$('days').value||1)),people:Math.max(1,+$('people').value||1),mode:$('mode').value,pace:+$('pace').value,likes:[...document.querySelectorAll('.tags input:checked')].map(e=>e.value)};
+const musts=$('must').value.split(/[\n,，、]+/).map(s=>s.trim()).filter(Boolean);
+$('out').innerHTML='';msg('');let pool,fb='';
+try{
+if($('key').value.trim()||API_KEY||PROXY){
+msg('AI 正在整理「'+place+'」的景點資料…');$('go').disabled=true;const viaProxy=!$('key').value.trim()&&!API_KEY;
+try{pool=parseList(await(viaProxy?askProxy(place,musts):askLLM(`你是旅遊資料助手。請列出「${place}」值得遊覽的景點與餐飲共16個，涵蓋這些類別：${CATS.join('、')}。${musts.length?'以下地點一定要列入：'+musts.join('、')+'。':''}只回傳JSON陣列，每筆格式 {"name":"名稱","cat":"${CATS.join('|')}","cost":每人估計花費(新台幣整數，免費填0),"area":"所在區域"}，不要輸出其他文字。`)));}catch(e){const c=Object.keys(DB).find(c=>place.includes(c)||place.includes(c.replace('台','臺')));if(!c)throw e;pool=DB[c].map(p=>({...p}));fb='AI 連線失敗（'+e.message+'），已改用內建資料。'}
+}else{
+const city=Object.keys(DB).find(c=>place.includes(c)||place.includes(c.replace('台','臺')));
+if(!city)return msg('「'+place+'」不在內建資料中（台北、台中、花蓮）。請展開「AI 設定」填入 API key 後再試。');
+pool=DB[city].map(p=>({...p}));}
+musts.forEach(m=>{const f=pool.find(p=>p.name.includes(m)||m.includes(p.name));f?f.must=true:pool.push({name:m,cat:'其他',cost:300,area:'',must:true})});
+msg(fb);render(TIERS.map(t=>makePlan(t,pool,o)),o);
+}catch(e){msg('發生錯誤：'+e.message)}finally{$('go').disabled=false}}
+$('go').onclick=run;
+function render(plans,o){
+$('out').innerHTML='<div class="plans">'+plans.map(p=>`<div class="card"><h3>${p.name}</h3>`+p.days.map((d,i)=>`<h4>第 ${i+1} 天</h4>`+(d.length?d.map(x=>`<div>${x.must?'<span class="must">★</span> ':''}${esc(x.name)} <small>${esc(x.cat)}，${x.cost?'約 $'+x.cost+'/人':'免費'}</small></div>`).join(''):'<small>自由活動</small>')).join('')+`<div class="rc"><table>`+Object.entries(p.cost).map(([k,v])=>`<tr><td>${k}</td><td>$${v.toLocaleString()}</td></tr>`).join('')+`<tr class="tot"><td>總計（${o.people} 人）</td><td>$${p.total.toLocaleString()}</td></tr></table><p class="ok">平均每人 $${Math.round(p.total/o.people).toLocaleString()}</p></div></div>`).join('')+'</div><p class="m">★ 為你指定的必去地點。價格皆為估算值，僅供參考。</p>';}
+</script></body></html>

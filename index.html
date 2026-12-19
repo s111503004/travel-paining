@@ -1,40 +1,77 @@
-<!DOCTYPE html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AI 旅行規劃助手</title>
-<style>
-:root{--bg:#eef3f5;--c:#fff;--t:#14262b;--m:#5d6f75;--a:#0e6b73;--h:#e8a317;--b:#d3dde0}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1a1d;--c:#162327;--t:#e6eef0;--m:#93a6ab;--a:#4fb3bd;--h:#f0b83a;--b:#2a3c41}}
-*{box-sizing:border-box}
-body{margin:0;font:15px/1.65 system-ui,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--t)}
-main{max-width:960px;margin:auto;padding:20px 16px 48px}
-h1{font-size:26px;margin:10px 0 2px}h3{margin:0 0 4px}h4{margin:12px 0 2px;color:var(--a)}
-.card{background:var(--c);border:1px solid var(--b);border-radius:8px;padding:16px;margin:14px 0}
-.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
-label{display:block;font-size:13px;color:var(--m)}
-input,select,textarea,button{font:inherit;width:100%;padding:8px;border:1px solid var(--b);border-radius:6px;background:var(--bg);color:var(--t)}
-:focus-visible{outline:2px solid var(--a);outline-offset:1px}
-.tags label{display:inline-flex;align-items:center;gap:4px;margin:4px 12px 4px 0;color:var(--t);font-size:15px}.tags input{width:auto}
-button{background:var(--a);color:var(--bg);border:0;font-weight:700;cursor:pointer;padding:12px;margin-top:8px}
-details summary{cursor:pointer;color:var(--a);font-weight:600}
-.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.plans .card{margin:0}
-.rc{margin-top:12px;padding-top:8px;border-top:2px dashed var(--b)}
-table{width:100%;border-collapse:collapse;font-size:14px}td{padding:2px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.tot td{border-top:1px solid var(--b);padding-top:6px;font-weight:700}
-.warn{color:#d92d20;font-weight:600}.ok{color:var(--a);font-weight:600}.m,small{color:var(--m)}.must{color:var(--h);font-weight:700}
-</style></head><body><main>
-<h1>AI 旅行規劃助手</h1>
-<p class="m">輸入地點與想做的事，產生三種花費等級的方案並列出成本。</p>
-<div class="card">
-<div class="g">
-<div><label>目的地（任何地點）<input id="place" placeholder="例如：京都、台南、巴黎"></label></div>
-<div><label>天數<input id="days" type="number" min="1" max="10" value="3"></label></div>
-<div><label>人數<input id="people" type="number" min="1" max="20" value="2"></label></div>
-<div><label>交通方式<select id="mode"><option>大眾運輸</option><option>自駕</option><option>機車</option><option>步行</option></select></label></div>
-<div><label>步調<select id="pace"><option value="3">悠閒（每天約 3 個點）</option><option value="4" selected>正常（約 4 個點）</option><option value="5">緊湊（約 5 個點）</option></select></label></div>
-</div>
-<p class="tags"><label style="margin-top:12px">想包含的內容</label>
+// Vercel Serverless Function：呼叫 Groq API，API key 來自環境變數 GROQ_API_KEY
+const CATS = ['美食', '歷史', '購物', '自然', '夜景', '文化'];
+
+module.exports = async (req, res) => {
+  if (req.method !== 'POST') {
+    return res.status(405).json({ error: '只支援 POST 請求' });
+  }
+
+  const key = process.env.GROQ_API_KEY;
+  if (!key) {
+    return res.status(500).json({ error: '伺服器尚未設定環境變數 GROQ_API_KEY' });
+  }
+
+  const b = req.body || {};
+  const place = String(b.place || '').trim().slice(0, 60);
+  const musts = (Array.isArray(b.musts) ? b.musts : [])
+    .slice(0, 10)
+    .map(s => String(s).trim().slice(0, 40))
+    .filter(Boolean);
+
+  if (!place) {
+    return res.status(400).json({ error: '請提供目的地' });
+  }
+
+  const mustText = musts.length ? `以下地點一定要包含：${musts.join('、')}。` : '';
+  const prompt = `請列出「${place}」值得造訪的景點或餐廳共16筆，涵蓋不同類別：${CATS.join('、')}。${mustText}只回傳一個合法的 JSON 陣列，不要任何其他文字。每筆格式：{"name":"名稱","cat":"${CATS.join('|')}","cost":每人估計花費(新台幣整數，免費填0),"area":"所屬區域"}`;
+
+  try {
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + key
+      },
+      body: JSON.stringify({
+        model: process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+        temperature: 0.2,
+        messages: [
+          {
+            role: 'system',
+            content: '你是純 JSON 輸出機器。只能回傳合法的 JSON 陣列（以 [ 開頭、以 ] 結尾，全部使用雙引號），禁止任何說明文字、禁止 markdown 程式碼區塊。'
+          },
+          { role: 'user', content: prompt }
+        ]
+      })
+    });
+
+    const d = await r.json();
+    if (!r.ok) {
+      return res.status(502).json({ error: (d.error && d.error.message) || '上游服務錯誤 ' + r.status });
+    }
+
+    const raw = (d.choices?.[0]?.message?.content || '').trim();
+    let text = raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+    const start = text.indexOf('[');
+    const end = text.lastIndexOf(']');
+    if (start !== -1 && end !== -1 && end > start) {
+      text = text.slice(start, end + 1);
+    }
+
+    // 直接在後端驗證是否為合法 JSON 陣列
+    try {
+      const parsed = JSON.parse(text);
+      if (!Array.isArray(parsed) || parsed.length === 0) {
+        return res.status(502).json({ error: 'AI 回傳的不是非空陣列，內容：' + raw.slice(0, 200) });
+      }
+      return res.status(200).json({ text: JSON.stringify(parsed) });
+    } catch (parseErr) {
+      return res.status(502).json({ error: 'JSON 解析失敗，AI 實際回傳：' + raw.slice(0, 200) });
+    }
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+};<p class="tags"><label style="margin-top:12px">想包含的內容</label>
 <label><input type="checkbox" value="美食" checked>美食</label><label><input type="checkbox" value="歷史">歷史</label><label><input type="checkbox" value="購物">購物</label><label><input type="checkbox" value="放鬆">放鬆</label><label><input type="checkbox" value="美景" checked>美景</label><label><input type="checkbox" value="遊樂">遊樂</label></p>
 <label>一定要去的地方（每行或用逗號分隔，例如酒窖、無印良品）<textarea id="must" rows="2"></textarea></label>
 <details style="margin-top:10px"><summary>AI 設定（可選填自己的 key）</summary>
